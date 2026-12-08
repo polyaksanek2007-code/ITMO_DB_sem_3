@@ -1,0 +1,6 @@
+$ node qa/run_tests.mjs --raw
+OK   sql/create.sql
+OK   sql/trigger.sql
+OK   sql/indexes.sql
+FAIL sql/roles.sql → relation "llm_platform.messages" does not exist
+
