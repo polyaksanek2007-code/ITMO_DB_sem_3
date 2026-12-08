@@ -112,6 +112,17 @@ SELECT pg_temp.qa_expect_error('6', 'Вторая активная версия 
 SELECT pg_temp.qa_expect_error('6', 'Сообщение HR-диалога с версией Юриста',
   $q$INSERT INTO messages(dialog_id, version_id, role, content) VALUES (1, 3, 'user', 'x')$q$, '23514');
 
+-- Битый JSON в metadata: JSONB должен отвергнуть невалидную строку (22P02)
+SELECT pg_temp.qa_expect_error('6', 'Битый JSON в metadata',
+  $q$INSERT INTO messages(dialog_id, version_id, role, content, metadata)
+     VALUES (2, 2, 'tool', 'x', '{"tool_call": {"name": "search"')$q$, '22P02');
+-- Правка старого промпта: версия, по которой уже есть сообщения, должна быть неизменяемой
+SELECT pg_temp.qa_expect_error('6', 'Правка system_prompt старой версии (по ней есть сообщения)',
+  $q$UPDATE assistant_versions SET system_prompt = 'Подменённый промпт' WHERE id = 1$q$, '55000');
+SELECT pg_temp.qa_expect_value('6', 'Переключение is_active у версии разрешено',
+  $q$WITH u AS (UPDATE assistant_versions SET is_active = FALSE WHERE id = 3 RETURNING 1)
+     SELECT count(*)::text FROM u$q$, '1');
+
 -- ── 7. Безопасность: BI-аналитик не читает тексты чатов ──────────────────────
 DO $$
 DECLARE v_state text;

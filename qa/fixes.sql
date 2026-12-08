@@ -41,3 +41,23 @@ DROP TRIGGER IF EXISTS trg_errors_version_check ON errors;
 CREATE TRIGGER trg_errors_version_check
 BEFORE INSERT OR UPDATE OF dialog_id, version_id ON errors
 FOR EACH ROW EXECUTE FUNCTION check_version_matches_dialog();
+
+-- Дефект QA-4: старую версию настроек можно отредактировать (UPDATE system_prompt),
+-- и сообщения «задним числом» окажутся привязаны к другому промпту — аудит ломается.
+-- Требование аналитика: «старые версии не редактируются». Разрешаем менять только is_active.
+CREATE OR REPLACE FUNCTION forbid_version_edit() RETURNS TRIGGER AS $$
+BEGIN
+  IF (NEW.system_prompt, NEW.model, NEW.temperature, NEW.version_number, NEW.assistant_id)
+     IS DISTINCT FROM
+     (OLD.system_prompt, OLD.model, OLD.temperature, OLD.version_number, OLD.assistant_id) THEN
+    RAISE EXCEPTION 'Версия % неизменяема: создайте новую версию', OLD.id
+      USING ERRCODE = 'object_not_in_prerequisite_state';   -- 55000
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_forbid_version_edit ON assistant_versions;
+CREATE TRIGGER trg_forbid_version_edit
+BEFORE UPDATE ON assistant_versions
+FOR EACH ROW EXECUTE FUNCTION forbid_version_edit();
