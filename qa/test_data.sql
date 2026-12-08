@@ -1,6 +1,6 @@
--- ТЕСТОВЫЕ ДАННЫЕ (позитивный набор) — Тестировщик / QA
--- Запуск: см. qa/README.md (после create.sql, trigger.sql, indexes.sql, roles.sql)
-SET search_path TO llm_platform;
+-- Тестовые данные (QA)
+-- Запускать на пустой базе после sql/create.sql и sql/trigger.sql.
+-- Повторный запуск очищает таблицы и заливает данные заново.
 
 TRUNCATE errors, messages, dialogs, assistant_versions, assistants, users RESTART IDENTITY CASCADE;
 
